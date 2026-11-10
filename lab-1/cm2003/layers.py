@@ -27,13 +27,14 @@ def affine_forward(x, w, b):
     # will need to reshape the input into rows.                               #
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+    row_dim=x.shape[0]
+    col_dim=w.shape[0]
+    print(row_dim,col_dim)
+    x_reshaped=x.reshape(row_dim,col_dim)
+    out=x_reshaped.dot(w)+b
 
     pass
 
-    # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
-    ###########################################################################
-    #                             END OF YOUR CODE                            #
-    ###########################################################################
     cache = (x, w, b)
     return out, cache
 
@@ -60,13 +61,20 @@ def affine_backward(dout, cache):
     # TODO: Implement the affine backward pass.                               #
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+    x=cache[0]
+    w=cache[1]
+    b=cache[2]
+
+    row_dim=x.shape[0]
+    col_dim=w.shape[0]
+    x_reshaped=x.reshape(row_dim,col_dim)
+
+    dw=x_reshaped.T.dot(dout)
+    db=np.sum(dout,axis=0)
+    dx=dout.dot(w.T).reshape(x.shape)
 
     pass
 
-    # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
-    ###########################################################################
-    #                             END OF YOUR CODE                            #
-    ###########################################################################
     return dx, dw, db
 
 
@@ -87,12 +95,11 @@ def relu_forward(x):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    out=np.maximum(0,x)
 
-    # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
-    ###########################################################################
-    #                             END OF YOUR CODE                            #
-    ###########################################################################
+
+
+    pass
     cache = x
     return out, cache
 
@@ -113,6 +120,8 @@ def relu_backward(dout, cache):
     # TODO: Implement the ReLU backward pass.                                 #
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+
+    dx = dout * np.where(x > 0, 1, 0)
 
     pass
 

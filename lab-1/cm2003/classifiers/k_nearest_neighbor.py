@@ -75,10 +75,9 @@ class KNearestNeighbor(object):
                 # not use a loop over dimension, nor use np.linalg.norm().          #
                 #####################################################################
                 # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+                dists[i, j] = np.sqrt(np.sum((X[i] - self.X_train[j]) ** 2))
 
                 pass
-
-                # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         return dists
 
     def compute_distances_one_loop(self, X):
@@ -99,10 +98,11 @@ class KNearestNeighbor(object):
             # Do not use np.linalg.norm().                                        #
             #######################################################################
             # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
-
+            l2_distances = np.sqrt(np.sum((self.X_train - X[i]) ** 2, axis=1))
+            dists[i, :] = l2_distances
             pass
 
-            # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+    
         return dists
 
     def compute_distances_no_loops(self, X):
@@ -123,18 +123,20 @@ class KNearestNeighbor(object):
         # Using the formula: ||a - b||^2 = ||a||^2 - 2*a·b + ||b||^2            #
         # Then take the square root to get L2 distance.                         #
         #########################################################################
+        #########################################################################
+        # Compute the l2 distance between all test points and all training      #
+        # points without using any explicit loops, and store the result in      #
+        # dists.                                                                #
+        #            
+        l2_distances = np.sqrt(np.sum(X**2, axis=1, keepdims=True) - 2 * X @ self.X_train.T + np.sum(self.X_train**2, axis=1))
+    
+        dists = l2_distances
 
-        # Compute sum of squares for test points: shape (num_test, 1)
-        test_sq = np.sum(X**2, axis=1, keepdims=True)
-        
-        # Compute sum of squares for training points: shape (1, num_train)
-        train_sq = np.sum(self.X_train**2, axis=1, keepdims=True).T
-        
-        # Compute dot product: shape (num_test, num_train)
-        dot_product = X @ self.X_train.T
-        
-        # Combine using the formula and take square root
-        dists = np.sqrt(test_sq - 2*dot_product + train_sq)
+
+
+    
+      
+
 
         return dists
 
@@ -165,6 +167,10 @@ class KNearestNeighbor(object):
             # Hint: Look up the function numpy.argsort.                             #
             #########################################################################
             # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+            distances = dists[i]
+            nearest_indices = np.argsort(distances)[:k]
+            closest_y = self.y_train[nearest_indices]
+        
 
             pass
 
@@ -177,6 +183,8 @@ class KNearestNeighbor(object):
             # label.                                                                #
             #########################################################################
             # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+            common_label = np.bincount(closest_y).argmax()
+            y_pred[i] = common_label
 
             pass
 
