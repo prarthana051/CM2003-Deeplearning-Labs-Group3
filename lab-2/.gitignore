@@ -1,0 +1,8 @@
+cm2003/datasets/cifar-10-batches-py/
+cm2003/datasets/*.tar.gz
+cm2003/datasets/*.npz
+cm2003/datasets/*.part
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+*.pt
