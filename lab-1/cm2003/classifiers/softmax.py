@@ -32,8 +32,24 @@ def softmax_loss_naive(W, X, y, reg):
     # regularization!                                                           #
     #############################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+    softmax = np.zeros((X.shape[0], W.shape[1]))
+    for i in range(X.shape[0]):
+        scores = X[i].dot(W)
+        scores -= np.max(scores)  # Numerical stability
+        exp_scores = np.exp(scores)
+        softmax[i] = exp_scores / np.sum(exp_scores)
+        loss += -np.log(softmax[i, y[i]])
 
-    pass
+    loss /= X.shape[0]
+    loss += 0.5 * reg * np.sum(W * W)
+
+    # Compute gradient
+    for i in range(X.shape[0]):
+        dW[:, y[i]] -= X[i]
+        dW += X[i].reshape(-1, 1) * softmax[i].reshape(1, -1)
+
+    dW /= X.shape[0]
+    dW += reg * W
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
@@ -57,8 +73,16 @@ def softmax_loss_vectorized(W, X, y, reg):
     # regularization!                                                           #
     #############################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+    softmax= np.zeros((X.shape[0], W.shape[1]))
+    for i in range(X.shape[0]):
+        scores = X[i].dot(W)
+        scores -= np.max(scores)  # Numerical stability
+        exp_scores = np.exp(scores)
+        softmax[i] = exp_scores / np.sum(exp_scores)
+        loss += -np.log(softmax[i, y[i]])
 
-    pass
+    loss /= X.shape[0]
+    loss += 0.5 * reg * np.sum(W * W)
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
