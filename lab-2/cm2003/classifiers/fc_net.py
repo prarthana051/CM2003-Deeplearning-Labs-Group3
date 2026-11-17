@@ -71,8 +71,12 @@ class FullyConnectedNet(object):
         # parameters should be initialized to zeros.                               #
         ############################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
-
-        pass
+        previous_dimension=input_dim
+        for i in range(1, self.num_layers + 1):
+            current_dimension=hidden_dims[i-1] if i < self.num_layers else num_classes
+            self.params[f"W{i}"] = np.random.randn(previous_dimension, current_dimension) * weight_scale
+            self.params[f"b{i}"] = np.zeros(current_dimension)
+            previous_dimension=current_dimension
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         ############################################################################
@@ -146,7 +150,16 @@ class FullyConnectedNet(object):
         ############################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-        pass
+        caches = {}
+        caches_drop = {}
+        input_init = X
+        for i in range(1, self.num_layers):
+            hidden, caches[i] = affine_relu_forward(input_init, self.params[f"W{i}"], self.params[f"b{i}"])
+            input_init=hidden
+            if self.use_dropout:
+                hidden, caches_drop[i] = dropout_forward(hidden, self.dropout_param)
+                input_init=hidden
+        scores, caches[self.num_layers] = affine_forward(hidden, self.params[f"W{self.num_layers}"], self.params[f"b{self.num_layers}"])
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         ############################################################################
@@ -173,7 +186,20 @@ class FullyConnectedNet(object):
         ############################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-        pass
+        loss, grad_scores = softmax_loss(scores, y)
+        
+        for i in range(1, self.num_layers + 1):
+            loss += 0.5 * self.reg * (np.sum(self.params[f"W{i}"]**2)) #L2 regularization
+        d_hidden, dW, db = affine_backward(grad_scores, caches[self.num_layers])
+        grads[f"W{self.num_layers}"] = dW + self.reg * self.params[f"W{self.num_layers}"]
+        grads[f"b{self.num_layers}"] = db  #backwards from output layer
+
+        for i in reversed(range(1, self.num_layers)):
+            if self.use_dropout:
+                d_hidden = dropout_backward(d_hidden, caches_drop[i])
+            d_hidden, grads[f"W{i}"], grads[f"b{i}"]=affine_relu_backward(d_hidden, caches[i])
+            grads[f"W{i}"] += self.reg * self.params[f"W{i}"]
+            
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         ############################################################################
