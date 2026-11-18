@@ -425,7 +425,25 @@ def conv_forward_naive(x, w, b, conv_param):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    F, C, HH, WW = w.shape 
+    N, C, H, W = x.shape
+    stride = conv_param['stride']
+    pad = conv_param['pad']
+
+    x_pad = np.pad(x, ((0,), (0,), (pad,), (pad,))) #pad width and height 
+    H_out = 1 + (H + 2 * pad - HH) // stride
+    W_out = 1 + (W + 2 * pad - WW) // stride
+    out=np.zeros((N, F, H_out, W_out)) #to fill with the results 
+
+    for n in range(N):
+        for f in range(F):
+            for h_out in range(H_out):
+                for w_out in range(W_out):
+                    h_init=h_out*stride
+                    w_init=w_out*stride
+                    small_region=x_pad[n, :, h_init:h_init + HH, w_init:w_init + WW]
+                    value=np.sum(small_region*w[f]) + b[f]
+                    out[n, f, h_out, w_out]=value  
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
