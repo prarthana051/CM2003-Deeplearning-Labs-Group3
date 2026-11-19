@@ -571,7 +571,22 @@ def max_pool_backward_naive(dout, cache):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    x, pool_param=cache
+    dx=np.zeros_like(x)
+    N, C, H_, W_ = dout.shape
+    stride=pool_param['stride']
+    pool_height = pool_param['pool_height']
+    pool_width = pool_param['pool_width']
+
+    for n in range(N):
+            for c in range(C):
+                for i in range(H_):
+                    for j in range(W_):
+                        h_init=i*stride
+                        w_init=j*stride 
+                        region_pool=x[n, c, h_init:h_init + pool_height, w_init:w_init + pool_width]
+                        max_position=np.equal(region_pool, np.max(region_pool))
+                        dx[n, c, h_init:h_init + pool_height, w_init:w_init + pool_width] += max_position*dout[n, c, i, j]
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
