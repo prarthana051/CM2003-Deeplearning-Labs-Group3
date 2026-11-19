@@ -471,7 +471,30 @@ def conv_backward_naive(dout, cache):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    x, w, b, conv_param = cache
+    F, C, HH, WW = w.shape 
+    N, F, H_out, W_out = dout.shape
+    stride = conv_param['stride']
+    pad = conv_param['pad']
+
+    dw = np.zeros_like(w)
+    db = np.zeros_like(b)
+    x_pad = np.pad(x, ((0,), (0,), (pad,), (pad,)))
+    dx_pad = np.zeros_like(x_pad)
+
+    for n in range(N):
+        for f in range(F):
+            for h_out in range(H_out):
+                for w_out in range(W_out):
+                    h_init=h_out*stride
+                    w_init=w_out*stride
+                    small_region=x_pad[n, :, h_init:h_init + HH, w_init:w_init + WW]
+                    dw[f] += small_region*dout[n, f, h_out, w_out]
+                    dx_pad[n, :, h_init:h_init + HH, w_init:w_init + WW] += w[f]*dout[n, f, h_out, w_out]
+    dx=dx_pad[:, :, pad:-pad, pad:-pad] #remove padding for dx    
+
+    for f in range(F):
+        db[f]=np.sum(dout[:, f, :, :]) 
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
