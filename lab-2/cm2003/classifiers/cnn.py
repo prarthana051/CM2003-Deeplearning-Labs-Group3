@@ -106,7 +106,9 @@ class ThreeLayerConvNet(object):
         ############################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-        pass
+        conv_out, cache1 = conv_relu_pool_forward(X, W1, b1, conv_param, pool_param)
+        hidden, cache2 = affine_relu_forward(conv_out, W2, b2)
+        scores, cache3 = affine_forward(hidden, W3, b3)
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         ############################################################################
