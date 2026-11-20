@@ -131,7 +131,18 @@ class ThreeLayerConvNet(object):
         ############################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-        pass
+        loss, grad_scores = softmax_loss(scores, y)
+        loss += 0.5 * self.reg * (np.sum(W1**2) + np.sum(W2**2) + np.sum(W3**2))
+
+        d_hidden, dW3, db3 = affine_backward(grad_scores, cache3)
+        grads["W3"] = dW3 + self.reg * W3
+        grads["b3"] = db3
+        d_conv, dW2, db2 = affine_relu_backward(d_hidden, cache2)
+        grads["W2"] = dW2 + self.reg * W2
+        grads["b2"] = db2
+        _, dW1, db1 = conv_relu_pool_backward(d_conv, cache1)
+        grads["W1"] = dW1 + self.reg * W1
+        grads["b1"]=db1
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         ############################################################################
