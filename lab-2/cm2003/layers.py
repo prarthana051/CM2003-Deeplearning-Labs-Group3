@@ -24,7 +24,8 @@ def affine_forward(x, w, b):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    x_reshaped = np.reshape(x, (x.shape[0], -1))
+    out = x_reshaped @ w + b
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
@@ -56,7 +57,10 @@ def affine_backward(dout, cache):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    dx = dout @ w.T
+    dx = dx.reshape(x.shape)
+    dw = np.reshape(x, (x.shape[0], -1)).T @ dout
+    db = dout.sum(axis=0)
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
@@ -81,7 +85,8 @@ def relu_forward(x):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    relu = np.maximum(0, x)
+    out = relu 
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
@@ -107,7 +112,7 @@ def relu_backward(dout, cache):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    dx = dout * (x > 0)
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
@@ -136,7 +141,22 @@ def softmax_loss(x, y):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    num_train = x.shape[0]
+    
+    # Compute loss
+    scores = x - np.max(x, axis=1, keepdims=True)  # numerical stability
+    scores_exp = np.exp(scores)
+    scores_sums = np.sum(scores_exp, axis=1, keepdims=True)
+    probs = scores_exp / scores_sums
+    
+    # Cross-entropy loss
+    correct_class_probs = probs[range(num_train), y]
+    loss = -np.sum(np.log(correct_class_probs)) / num_train
+    
+    # Compute gradient
+    dx = probs.copy()
+    dx[range(num_train), y] -= 1
+    dx /= num_train
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
@@ -318,7 +338,8 @@ def dropout_forward(x, dropout_param):
         #######################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-        pass
+        mask = (np.random.rand(*x.shape) < p) / p #with scaling
+        out = x*mask
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         #######################################################################
@@ -330,7 +351,7 @@ def dropout_forward(x, dropout_param):
         #######################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-        pass
+        out = x 
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         #######################################################################
@@ -360,7 +381,7 @@ def dropout_backward(dout, cache):
         #######################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-        pass
+        dx = mask*dout
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         #######################################################################
@@ -404,7 +425,25 @@ def conv_forward_naive(x, w, b, conv_param):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    F, C, HH, WW = w.shape 
+    N, C, H, W = x.shape
+    stride = conv_param['stride']
+    pad = conv_param['pad']
+
+    x_pad = np.pad(x, ((0,), (0,), (pad,), (pad,))) #pad width and height 
+    H_out = 1 + (H + 2 * pad - HH) // stride
+    W_out = 1 + (W + 2 * pad - WW) // stride
+    out=np.zeros((N, F, H_out, W_out)) #to fill with the results 
+
+    for n in range(N):
+        for f in range(F):
+            for h_out in range(H_out):
+                for w_out in range(W_out):
+                    h_init=h_out*stride
+                    w_init=w_out*stride
+                    small_region=x_pad[n, :, h_init:h_init + HH, w_init:w_init + WW]
+                    value=np.sum(small_region*w[f]) + b[f]
+                    out[n, f, h_out, w_out]=value  
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
@@ -432,7 +471,30 @@ def conv_backward_naive(dout, cache):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    x, w, b, conv_param = cache
+    F, C, HH, WW = w.shape 
+    N, F, H_out, W_out = dout.shape
+    stride = conv_param['stride']
+    pad = conv_param['pad']
+
+    dw = np.zeros_like(w)
+    db = np.zeros_like(b)
+    x_pad = np.pad(x, ((0,), (0,), (pad,), (pad,)))
+    dx_pad = np.zeros_like(x_pad)
+
+    for n in range(N):
+        for f in range(F):
+            for h_out in range(H_out):
+                for w_out in range(W_out):
+                    h_init=h_out*stride
+                    w_init=w_out*stride
+                    small_region=x_pad[n, :, h_init:h_init + HH, w_init:w_init + WW]
+                    dw[f] += small_region*dout[n, f, h_out, w_out]
+                    dx_pad[n, :, h_init:h_init + HH, w_init:w_init + WW] += w[f]*dout[n, f, h_out, w_out]
+    dx=dx_pad[:, :, pad:-pad, pad:-pad] #remove padding for dx    
+
+    for f in range(F):
+        db[f]=np.sum(dout[:, f, :, :]) 
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
@@ -467,7 +529,23 @@ def max_pool_forward_naive(x, pool_param):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    pool_height = pool_param['pool_height']
+    pool_width = pool_param['pool_width']
+    stride = pool_param['stride']
+    N, C, H, W = x.shape 
+    H_ = 1 + (H - pool_height) // stride
+    W_ = 1 + (W - pool_width) // stride
+    out=np.zeros((N, C, H_, W_))
+
+    for n in range(N):
+        for c in range(C):
+            for i in range(H_):
+                for j in range(W_):
+                    h_init=i*stride
+                    w_init=j*stride 
+                    region_pool=x[n, c, h_init:h_init + pool_height, w_init:w_init + pool_width]
+                    value=np.max(region_pool)
+                    out[n, c, i, j]=value
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
@@ -493,7 +571,22 @@ def max_pool_backward_naive(dout, cache):
     ###########################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
-    pass
+    x, pool_param=cache
+    dx=np.zeros_like(x)
+    N, C, H_, W_ = dout.shape
+    stride=pool_param['stride']
+    pool_height = pool_param['pool_height']
+    pool_width = pool_param['pool_width']
+
+    for n in range(N):
+            for c in range(C):
+                for i in range(H_):
+                    for j in range(W_):
+                        h_init=i*stride
+                        w_init=j*stride 
+                        region_pool=x[n, c, h_init:h_init + pool_height, w_init:w_init + pool_width]
+                        max_position=np.equal(region_pool, np.max(region_pool))
+                        dx[n, c, h_init:h_init + pool_height, w_init:w_init + pool_width] += max_position*dout[n, c, i, j]
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
     ###########################################################################
