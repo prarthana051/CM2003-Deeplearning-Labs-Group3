@@ -51,7 +51,7 @@ class FullyConnectedNet(object):
         - seed: If not None, then pass this random seed to the dropout layers.
             This will make the dropout layers deteriminstic so we can gradient check the model.
         """
-        self.normalization = normalization
+        self.normalization = None
         self.use_dropout = dropout_keep_ratio != 1
         self.reg = reg
         self.num_layers = 1 + len(hidden_dims)
@@ -71,8 +71,17 @@ class FullyConnectedNet(object):
         # parameters should be initialized to zeros.                               #
         ############################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+        layer_dims = [input_dim] + list(hidden_dims) + [num_classes]
+        for layer in range(1, self.num_layers + 1):
+            self.params[f"W{layer}"] = (
+                weight_scale
+                * np.random.randn(layer_dims[layer - 1], layer_dims[layer])
+            )
+            self.params[f"b{layer}"] = np.zeros(layer_dims[layer])
 
-        pass
+            if self.normalization is not None and layer < self.num_layers:
+                self.params[f"gamma{layer}"] = np.ones(layer_dims[layer])
+                self.params[f"beta{layer}"] = np.zeros(layer_dims[layer])
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         ############################################################################
@@ -145,6 +154,31 @@ class FullyConnectedNet(object):
         # layer, etc.                                                              #
         ############################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+        L = self.num_layers
+        caches={}
+        out=X
+        for i in range(1,self.num_layers):
+            W,b=self.params[f"W{i}"], self.params[f"b{i}"]
+            out, caches[f"affine{i}"] = affine_forward(out, W, b)
+            if self.normalization == "batchnorm":
+                out, caches[f"norm{i}"] = batchnorm_forward(
+                    out, self.params[f"gamma{i}"], self.params[f"beta{i}"],
+                    self.bn_params[i - 1],
+                )
+  
+
+            out, caches[f"relu{i}"] = relu_forward(out)
+
+            if self.use_dropout:
+                out, caches[f"dropout{i}"] = dropout_forward(out, self.dropout_param)
+
+        scores, caches[f"affine{L}"] = affine_forward(
+            out, self.params[f"W{L}"], self.params[f"b{L}"]
+        )
+
+
+        
+        
 
         pass
 
@@ -172,8 +206,29 @@ class FullyConnectedNet(object):
         # of 0.5 to simplify the expression for the gradient.                      #
         ############################################################################
         # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
+        loss,dout=softmax_loss(scores,y)
+        for i in range(1,L+1):
+            W=self.params[f"W{i}"]
+            loss+= 0.5*self.reg*np.sum(W*W)
 
-        pass
+        dout,dW,db=affine_backward(dout,caches[f"affine{L}"])
+        grads[f"W{L}"] = dW + self.reg * self.params[f"W{L}"]
+        grads[f"b{L}"] = db
+        for i in reversed(range(1, L)):
+            if self.use_dropout:
+                dout = dropout_backward(dout, caches[f"dropout{i}"])
+
+            dout = relu_backward(dout, caches[f"relu{i}"])
+
+            if self.normalization == "batchnorm":
+                dout, dgamma, dbeta = batchnorm_backward(dout, caches[f"norm{i}"])
+                grads[f"gamma{i}"] = dgamma
+                grads[f"beta{i}"] = dbeta
+
+            dout, dW, db = affine_backward(dout, caches[f"affine{i}"])
+            grads[f"W{i}"] = dW + self.reg * self.params[f"W{i}"]
+            grads[f"b{i}"] = db
+
 
         # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
         ############################################################################
