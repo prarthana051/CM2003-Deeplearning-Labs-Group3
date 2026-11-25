@@ -25,24 +25,24 @@ class AlexNet(nn.Module):
         # ---CODE START HERE---
         # Step 1: Implement the features section for example in a sequential manner
         self.features = nn.Sequential(#TODO
-            # Conv1: 3x3 kernel, 1 stride, 1 padding, 32 output channels
-            #  relu
-            # MaxPool1: 2x2 kernel, 2 stride
-            # Conv2: 3x3 kernel, 1 stride, 1 padding, 64 output channels
-            # relu
-            # MaxPool2: 2x2 kernel, 2 stride
-            # Conv3: 3x3 kernel, 1 stride, 1 padding, 128 output channels
-            # relu
+            nn.Conv2d(in_channels, 32, kernel_size=3, stride=1, padding=1), # Conv1: 3x3 kernel, 1 stride, 1 padding, 32 output channels
+            nn.ReLU(), #  relu
+            nn.MaxPool2d(2, stride=2), # MaxPool1: 2x2 kernel, 2 stride
+            nn.Conv2d(32, 64, kernel_size=3, stride=1, padding=1), # Conv2: 3x3 kernel, 1 stride, 1 padding, 64 output channels
+            nn.ReLU(), # relu
+            nn.MaxPool2d(2, stride=2), # MaxPool2: 2x2 kernel, 2 stride
+            nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1), # Conv3: 3x3 kernel, 1 stride, 1 padding, 128 output channels
+            nn.ReLU() # relu
         )
 
         # Step 2: Implement the adaptive average pooling layer
-        self.avgpool = None
+        self.avgpool = nn.AdaptiveAvgPool2d(3)
 
         # Step 3: Implement the classifier section
         self.classifier = nn.Sequential(
-            # Linear (128 * 3 * 3, 256)
-            # relu
-            # Linear (256, num classes)          
+            nn.Linear(128 * 3 * 3, 256), # Linear (128 * 3 * 3, 256)
+            nn.ReLU(), # relu
+            nn.Linear(256, num_classes) # Linear (256, num classes)          
         )
         # ---CODE END HERE---
 
@@ -58,6 +58,10 @@ class AlexNet(nn.Module):
         """
         # ---CODE START HERE---
         # Step 4: Implement the forward method
+        out1 = self.features(x)
+        out2 = self.avgpool(out1)
+        out2 = torch.flatten(out2, start_dim=1)
+        x = self.classifier(out2)
        
         # ---CODE END HERE---
         return x
