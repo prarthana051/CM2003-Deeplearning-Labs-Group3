@@ -1,6 +1,9 @@
-cm2003/datasets/
-__pycache__/
-.ipynb_checkpoints/
-.venv/
-*.pt
-*.pth
+name: cm2003-lab3
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.13
+  - pip
+  - pip:
+      - -r requirements.txt
