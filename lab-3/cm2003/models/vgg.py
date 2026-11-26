@@ -60,7 +60,7 @@ class VGG13(nn.Module):
             nn.MaxPool2d(kernel_size=2,stride=2),
             # Fourth block
             # Conv2d: 256 -> 512, 3x3 kernel, 1 padding
-            nn.Conv2d(256,512,kernel_size=2,padding=1),
+            nn.Conv2d(256,512,kernel_size=3,padding=1),
             # ReLU
             nn.ReLU(inplace=True),
             # Conv2d: 512 -> 512, 3x3 kernel, 1 padding
