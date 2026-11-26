@@ -27,42 +27,69 @@ class VGG13(nn.Module):
         self.features = nn.Sequential(#TODO
             # First block
             # Conv2d: in_channels -> 64, 3x3 kernel, 1 padding
+            nn.Conv2d(in_channels,64,kernel_size=3,padding=1),
             # ReLU
+            nn.ReLU(inplace=True),
             # Conv2d: 64 -> 64, 3x3 kernel, 1 padding
+            nn.Conv2d(64,64,kernel_size=3,padding=1),
             # ReLU
+            nn.ReLU(inplace=True),
             # MaxPool2d: 2x2 kernel, 2 stride
+            nn.MaxPool2d(kernel_size=2,stride=2),
             # Second block
             # Conv2d: 64 -> 128, 3x3 kernel, 1 padding
+            nn.Conv2d(64,128,kernel_size=3,padding=1),
             # ReLU
+            nn.ReLU(inplace=True),
             # Conv2d: 128 -> 128, 3x3 kernel, 1 padding
+            nn.Conv2d(128,128,kernel_size=3,padding=1),
             # ReLU
+            nn.ReLU(inplace=True),
             # MaxPool2d: 2x2 kernel, 2 stride
+            nn.MaxPool2d(kernel_size=2,stride=2),
             # Third block
             # Conv2d: 128 -> 256, 3x3 kernel, 1 padding
+            nn.Conv2d(128,256,kernel_size=3,padding=1),
             # ReLU
+            nn.ReLU(inplace=True),
             # Conv2d: 256 -> 256, 3x3 kernel, 1 padding
+            nn.Conv2d(256,256,kernel_size=3,padding=1),
             # ReLU
+            nn.ReLU(inplace=True),
             # MaxPool2d: 2x2 kernel, 2 stride
+            nn.MaxPool2d(kernel_size=2,stride=2),
             # Fourth block
             # Conv2d: 256 -> 512, 3x3 kernel, 1 padding
+            nn.Conv2d(256,512,kernel_size=2,padding=1),
             # ReLU
+            nn.ReLU(inplace=True),
             # Conv2d: 512 -> 512, 3x3 kernel, 1 padding
+            nn.Conv2d(512,512,kernel_size=3,padding=1),
             # ReLU
+            nn.ReLU(inplace=True),
             # MaxPool2d: 2x2 kernel, 2 stride
+            nn.MaxPool2d(kernel_size=2,stride=2),
         )
 
         # Step 2: Implement the adaptive average pooling layer
-        self.avgpool = None  # TODO: Use nn.AdaptiveAvgPool2d with output size (1, 1)
+        self.avgpool = nn.AdaptiveAvgPool2d((1,1))  # TODO: Use nn.AdaptiveAvgPool2d with output size (1, 1)
 
         # Step 3: Implement the classifier section
         self.classifier = nn.Sequential(#TODO
             # Linear: 512 -> 4096
+            nn.Linear(512,4096),
             # ReLU
+            nn.ReLU(inplace=True),
             # Dropout
+            nn.Dropout(),
             # Linear: 4096 -> 4096
+            nn.Linear(4096,4096),
             # ReLU
+            nn.ReLU(inplace=True),
             # Dropout
+            nn.Dropout(),
             # Linear: 4096 -> num_classes
+            nn.Linear(4096,num_classes),
         )
         # ---CODE END HERE---
 
@@ -79,9 +106,13 @@ class VGG13(nn.Module):
         # ---CODE START HERE---
         # Step 4: Implement the forward method
         # Apply features
+        x=self.features(x)
         # Apply avgpool
+        x=self.avgpool(x)
         # Flatten the tensor
+        x=torch.flatten(x,1)
         # Apply classifier
+        x=self.classifier(x)
         # ---CODE END HERE---
 
         return x
