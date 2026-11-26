@@ -28,17 +28,27 @@ class ResNetBlock(nn.Module):
         #--CODE START--
         # Step 1: Implement the convolutional layers with batch normalization
         # Conv1: 1x1 kernel, 1 stride, no padding, out_channels output channels
+        self.conv1=nn.Conv2d(in_channels,out_channels,kernel_size=1,stride=1,padding=0,bias=False)
         # BatchNorm1
+        self.bn1=nn.BatchNorm2d(out_channels)
         # Conv2: 3x3 kernel, stride as input, 1 padding, out_channels output channels
+        self.conv2 = nn.Conv2d(out_channels, out_channels, kernel_size=3, stride=stride, padding=1, bias=False)
         # BatchNorm2
+        self.bn2 = nn.BatchNorm2d(out_channels)
         # Conv3: 1x1 kernel, 1 stride, no padding, out_channels * expansion output channels
+        self.conv3 = nn.Conv2d(out_channels, out_channels * self.expansion, kernel_size=1, stride=1, padding=0, bias=False)
         # BatchNorm3
+        self.bn3 = nn.BatchNorm2d(out_channels * self.expansion)
+
 
         # Step 2: Implement the skip connection
         self.identity_downsample = None
         if stride != 1 or in_channels != out_channels * self.expansion:
             # Downsample the input to match the output dimensions
-            pass
+            self.identity_downsample = nn.Sequential(
+                nn.Conv2d(in_channels, out_channels * self.expansion, kernel_size=1, stride=stride, bias=False),
+                nn.BatchNorm2d(out_channels * self.expansion),
+            )
   
 
         self.relu = nn.ReLU(inplace=True)
@@ -46,16 +56,31 @@ class ResNetBlock(nn.Module):
 
     def forward(self, x):
         #--CODE START--
-        out = x
         # Step 3: Implement the forward method
         # Save input as identity
+        identity=x
         # Apply Conv1, BatchNorm1, and ReLU
+        out = self.conv1(x)
+        out = self.bn1(out)
+        out = self.relu(out)
         # Apply Conv2, BatchNorm2, and ReLU
+        out = self.conv2(out)
+        out = self.bn2(out)
+        out = self.relu(out)
+
         # Apply Conv3 and BatchNorm3
+        out = self.conv3(out)
+        out = self.bn3(out)  
         # Apply identity_downsample if it exists
+        if self.identity_downsample is not None:
+            identity = self.identity_downsample(identity)
+
         # Add identity to the output
+        out = out + identity 
         # Apply final ReLU
+        out = self.relu(out)
         #--CODE END--
+
 
         return out
 
