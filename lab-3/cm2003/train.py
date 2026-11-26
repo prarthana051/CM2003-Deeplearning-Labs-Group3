@@ -17,6 +17,16 @@ def run_batch(model, data, target, criterion, optimizer, is_training=True):
     # Hint: MedMNIST labels have shape (batch_size, 1), while nn.CrossEntropyLoss expects
     # targets of shape (batch_size,), so use target.reshape(-1) when computing the loss.
     loss = None
+    if is_training:
+        model.train()
+        optimizer.zero_grad()
+    else:
+        model.eval()
+    output=model(data)
+    loss=criterion(output, target.reshape(-1))
+    if is_training:
+        loss.backward()
+        optimizer.step()    
 
     # ---CODE END HERE---
 
@@ -85,7 +95,10 @@ def train_epoch(model, loader, criterion, optimizer, device):
 
     for data, target in loader:
         # ---CODE START HERE---
-        pass
+        data=data.to(device)
+        target=target.to(device)
+        loss=run_batch(model, data, target, criterion, optimizer)
+        total_loss+=loss
         # ---CODE END HERE---
 
     avg_loss = total_loss / len(loader)
@@ -108,6 +121,8 @@ def train(model, train_loader, val_loader, criterion, optimizer, device, num_epo
     for epoch in range(num_epochs):
         # ---CODE START HERE---
         train_loss = None
+        avg_loss=train_epoch(model, train_loader, criterion, optimizer, device)
+        train_loss=avg_loss
 
         # ---CODE END HERE---
 
