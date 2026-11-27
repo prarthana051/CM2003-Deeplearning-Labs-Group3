@@ -149,8 +149,7 @@ def train(model, train_loader, val_loader, criterion, optimizer, device, num_epo
                     es_counter=0             
                 else:
                     es_counter += 1
-                    print(f"No improvement ({es_counter}/{patience})") # early stopping
-                if es_counter >= patience:
+                if patience is not None and es_counter >= patience: #early stopping
                     print(f"\n early stopping triggered at epoch {epoch+1}")
                     break        
     if keep_best_epoch==True:
