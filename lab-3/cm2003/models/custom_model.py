@@ -25,7 +25,8 @@ class CustomModel(nn.Module):
                     nn.BatchNorm2d(64),
                     nn.ReLU(), 
                     nn.MaxPool2d(2, stride=2), 
-                    nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1), 
+                    nn.Conv2d(64, 128, kernel_size=3, stride=1, padding=1),
+                    nn.BatchNorm2d(128),
                     nn.ReLU() 
                 )
         self.avgpool = nn.AdaptiveAvgPool2d(3)
