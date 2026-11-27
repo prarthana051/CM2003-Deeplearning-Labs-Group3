@@ -13,7 +13,7 @@ class CustomModel(nn.Module):
         model = CustomModel(num_classes=7, in_channels=3)
     """
 
-    def __init__(self, num_classes=7, in_channels=3):
+    def __init__(self, num_classes=7, in_channels=3, dropout=0.5):
         super().__init__()
         # ---CODE START HERE---
         self.features = nn.Sequential(
@@ -34,7 +34,7 @@ class CustomModel(nn.Module):
         self.classifier = nn.Sequential(
                     nn.Linear(128 * 3 * 3, 256), # Linear (128 * 3 * 3, 256)
                     nn.ReLU(),
-                    nn.Dropout(0.5),
+                    nn.Dropout(dropout),
                     nn.Linear(256, num_classes)           
                 )
         # ---CODE END HERE---
