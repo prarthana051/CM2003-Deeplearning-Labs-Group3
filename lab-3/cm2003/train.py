@@ -1,6 +1,7 @@
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
+import copy
 
 def run_batch(model, data, target, criterion, optimizer, is_training=True):
     """
@@ -104,7 +105,7 @@ def train_epoch(model, loader, criterion, optimizer, device):
     avg_loss = total_loss / len(loader)
     return avg_loss
 
-def train(model, train_loader, val_loader, criterion, optimizer, device, num_epochs, check_every=1):
+def train(model, train_loader, val_loader, criterion, optimizer, device, num_epochs, check_every=1, keep_best_epoch=False, patience=None):
     """
     Train the model for multiple epochs.
 
@@ -117,6 +118,8 @@ def train(model, train_loader, val_loader, criterion, optimizer, device, num_epo
         'val_loss': [],
         'val_accuracy': []
     }
+    best_val_acc, best_epoch, best_state = 0, 0, None
+    es_counter=0 
 
     for epoch in range(num_epochs):
         # ---CODE START HERE---
@@ -137,6 +140,21 @@ def train(model, train_loader, val_loader, criterion, optimizer, device, num_epo
             results['val_loss'].append(val_loss)
             results['val_accuracy'].append(val_accuracy)
             print(f"Val Loss: {val_loss:.4f}, Val Accuracy: {val_accuracy:.4f}")
+
+            if keep_best_epoch==True: #keep track of best epoch 
+                if val_accuracy > best_val_acc: 
+                    best_val_acc=val_accuracy
+                    best_epoch=epoch + 1 
+                    best_state=copy.deepcopy(model.state_dict()) 
+                    es_counter=0             
+                else:
+                    es_counter += 1
+                if patience is not None and es_counter >= patience: #early stopping
+                    print(f"\n early stopping triggered at epoch {epoch+1}")
+                    break        
+    if keep_best_epoch==True:
+        model.load_state_dict(best_state)
+        print(f"best epoch {best_epoch} and val accuracy {best_val_acc:.4f}")
 
 
     return model, results
