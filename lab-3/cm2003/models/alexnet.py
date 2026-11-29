@@ -59,7 +59,10 @@ class AlexNet(nn.Module):
         # ---CODE START HERE---
         # Step 4: Implement the forward method
         out1 = self.features(x)
-        out2 = self.avgpool(out1)
+        if out1.device.type == "mps":
+            out2 = self.avgpool(out1.cpu()).to(out1.device)
+        else:
+            out2 = self.avgpool(out1)
         out2 = torch.flatten(out2, start_dim=1)
         x = self.classifier(out2)
        
