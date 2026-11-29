@@ -19,7 +19,7 @@ class VGG13(nn.Module):
         in_channels (int): Number of input channels. Default is 1 for MNIST.
     """
 
-    def __init__(self, num_classes=10, in_channels=1):
+    def __init__(self, num_classes=10, in_channels=1,dropout=None):
         super(VGG13, self).__init__()
     
         # ---CODE START HERE---
@@ -60,7 +60,7 @@ class VGG13(nn.Module):
             nn.MaxPool2d(kernel_size=2,stride=2),
             # Fourth block
             # Conv2d: 256 -> 512, 3x3 kernel, 1 padding
-            nn.Conv2d(256,512,kernel_size=2,padding=1),
+            nn.Conv2d(256,512,kernel_size=3,padding=1),
             # ReLU
             nn.ReLU(inplace=True),
             # Conv2d: 512 -> 512, 3x3 kernel, 1 padding
@@ -73,6 +73,20 @@ class VGG13(nn.Module):
 
         # Step 2: Implement the adaptive average pooling layer
         self.avgpool = nn.AdaptiveAvgPool2d((1,1))  # TODO: Use nn.AdaptiveAvgPool2d with output size (1, 1)
+
+        layers = [
+            nn.Linear(512, 4096),
+            nn.ReLU(inplace=True),
+        ]
+        if dropout is not None:
+            layers.append(nn.Dropout(dropout))
+        layers += [
+            nn.Linear(4096, 4096),
+            nn.ReLU(inplace=True),
+        ]
+        if dropout is not None:
+            layers.append(nn.Dropout(dropout))
+        layers.append(nn.Linear(4096, num_classes))
 
         # Step 3: Implement the classifier section
         self.classifier = nn.Sequential(#TODO
@@ -108,7 +122,10 @@ class VGG13(nn.Module):
         # Apply features
         x=self.features(x)
         # Apply avgpool
-        x=self.avgpool(x)
+        if x.device.type == "mps":
+          x = self.avgpool(x.cpu()).to(x.device)   # MPS can't do non-divisible adaptive pooling
+        else:
+          x = self.avgpool(x)
         # Flatten the tensor
         x=torch.flatten(x,1)
         # Apply classifier
