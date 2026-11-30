@@ -88,23 +88,11 @@ class VGG13(nn.Module):
             layers.append(nn.Dropout(dropout))
         layers.append(nn.Linear(4096, num_classes))
 
+        
+
         # Step 3: Implement the classifier section
-        self.classifier = nn.Sequential(#TODO
-            # Linear: 512 -> 4096
-            nn.Linear(512,4096),
-            # ReLU
-            nn.ReLU(inplace=True),
-            # Dropout
-            nn.Dropout(),
-            # Linear: 4096 -> 4096
-            nn.Linear(4096,4096),
-            # ReLU
-            nn.ReLU(inplace=True),
-            # Dropout
-            nn.Dropout(),
-            # Linear: 4096 -> num_classes
-            nn.Linear(4096,num_classes),
-        )
+        self.classifier=nn.Sequential(*layers)
+
         # ---CODE END HERE---
 
     def forward(self, x):
