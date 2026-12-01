@@ -16,7 +16,14 @@ class DoubleConv(nn.Module):
     def __init__(self, in_channels, out_channels):
         super(DoubleConv, self).__init__()
         #--- CODE START ---
-        self.conv = None
+        self.conv = nn.Sequential(
+            nn.Conv2d(in_channels, out_channels, kernel_size=3, padding=1),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True),
+            nn.Conv2d(out_channels, out_channels, kernel_size=3, padding=1),
+            nn.BatchNorm2d(out_channels),
+            nn.ReLU(inplace=True)
+        )
         #--- CODE END ---
 
     def forward(self, x):
@@ -30,7 +37,7 @@ class DoubleConv(nn.Module):
             torch.Tensor: Output after applying the double convolution.
         """
         #--- CODE START ---
-        return None
+        return self.conv(x)
         #--- CODE END ---
 
 class UNET(nn.Module):
@@ -57,14 +64,16 @@ class UNET(nn.Module):
         #--- CODE START ---
         # Down part of UNET
         for feature in features:
-            pass
+            self.downs.append(DoubleConv(in_channels, feature))
+            in_channels=feature
 
         # Up part of UNET
         for feature in reversed(features):
-            pass
+            self.ups.append(nn.ConvTranspose2d(feature*2, feature, kernel_size=2, stride=2))
+            self.ups.append(DoubleConv(feature*2, feature))
 
-        self.bottleneck = None
-        self.final_conv = None
+        self.bottleneck = DoubleConv(512, 1024) 
+        self.final_conv = nn.Conv2d(64, out_channels, kernel_size=1)
         #--- CODE END ---
 
     def forward(self, x):
@@ -81,7 +90,9 @@ class UNET(nn.Module):
         skip_connections = []
 
         for down in self.downs:
-            pass
+            out1=down(x)
+            skip_connections.append(out1)
+            x=self.pool(out1)
         
         # Apply bottleneck
         x = self.bottleneck(x)
@@ -90,7 +101,13 @@ class UNET(nn.Module):
         skip_connections = skip_connections[::-1]
         #--- CODE START --- 
         # Upsample and concatenate skip connections, look carefully at architecture to implement this
-        
-        
+        for i in range(0, len(self.ups), 2):
+            out1=self.ups[i](x) #conv transpose2d
+            skip_con=skip_connections[i//2] #which feature maps to use
+            if out1.shape != skip_con.shape: #check shape mismatch
+                out1=TF.resize(out1, size=[skip_con.shape[2], skip_con.shape[3]]) #resize to height and width of skip_con
+            x=torch.cat([out1, skip_con], dim=1) 
+            x=self.ups[i + 1](x)
+   
         #--- CODE END ---
         return self.final_conv(x)
