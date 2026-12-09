@@ -1,0 +1,11 @@
+*.pyc
+__pycache__/
+.ipynb_checkpoints/
+.venv/
+*.npy
+datasets/*
+!datasets/note.txt
+checkpoints/
+logs/
+*.pth
+*.pt
