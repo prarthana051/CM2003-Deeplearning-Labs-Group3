@@ -18,45 +18,24 @@ def get_loss(name="bce"):
     raise ValueError(f"Unknown loss name: {name}")
 
 
-def get_optimizer(model, name="adam", lr=1e-3, weight_decay=0.0):
-    if name == "adam":
-        return torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
-    if name == "adamw":
-        return torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
-    raise ValueError(f"Unknown optimizer name: {name}")
-
-
-def get_scheduler(optimizer, name=None, epochs=10):
-    if name is None:
-        return None
-    if name == "cosine":
-        return torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs, eta_min=1e-6)
-    if name == "step":
-        return torch.optim.lr_scheduler.StepLR(optimizer, step_size=max(1, 2 * epochs // 3), gamma=0.1)
-    raise ValueError(f"Unknown scheduler name: {name}")
-
-
-def run_experiment(run_name, train_loader, val_loader, device, channels=(32, 64, 128, 256), loss="dicece",
-                   optimizer="adam", lr=1e-3, weight_decay=0.0, scheduler=None, epochs=10,
-                   dropout=0.0, amp=True, checkpoint_dir="checkpoints"):
+def run_experiment(run_name, train_loader, val_loader, device, loss="dicece",
+                   epochs=10, amp=True, checkpoint_dir="checkpoints"):
   
     save_dir = os.path.join(checkpoint_dir, run_name)
     os.makedirs(save_dir, exist_ok=True)
 
-    net = get_attention_unet(channels=channels, dropout=dropout)
-    loss_fn = get_loss(loss)
-    opt = get_optimizer(net, optimizer, lr=lr, weight_decay=weight_decay)
-    sched = get_scheduler(opt, scheduler, epochs=epochs)
+    net = get_attention_unet()                              
+    loss_fn = get_loss(loss)                               
+    opt = torch.optim.Adam(net.parameters(), lr=1e-3)       
 
-    config = dict(run_name=run_name, model="AttentionUnet", channels=list(channels), loss=loss,
-                  optimizer=optimizer, lr=lr, weight_decay=weight_decay, scheduler=scheduler,
-                  epochs=epochs, dropout=dropout, amp=amp, parameters=count_parameters(net))
+    config = dict(run_name=run_name, model="AttentionUnet", loss=loss, optimizer="adam",
+                  lr=1e-3, epochs=epochs, parameters=count_parameters(net))
     with open(os.path.join(save_dir, "config.json"), "w") as f:
         json.dump(config, f, indent=2)
     print(f"=== {run_name}: {config}")
 
     net, history = train_new(net, train_loader, loss_fn, opt, device, epochs, save_dir,
-                             val_loader=val_loader, scheduler=sched, amp=amp)
+                             val_loader=val_loader, amp=amp)
     with open(os.path.join(save_dir, "history.json"), "w") as f:
         json.dump(history, f)
     return net, history
