@@ -65,7 +65,7 @@ def train_epoch(model, dataloader, loss_fn, optimizer, device):
         total_loss += loss
     return total_loss / len(dataloader)
 
-def train(model, train_loader, loss_fn, optimizer, device, epochs):
+def train(model, train_loader, loss_fn, optimizer, device, epochs, val_loader=None, return_history=False):
     """
     Train the model for a specified number of epochs.
 
@@ -76,10 +76,34 @@ def train(model, train_loader, loss_fn, optimizer, device, epochs):
         optimizer (torch.optim.Optimizer): Optimizer for updating model parameters.
         device (torch.device): Device to run the training on (CPU or GPU).
         epochs (int): Number of epochs to train for.
+        val_loader (DataLoader, optional): DataLoader for validation data.
+        return_history (bool): Whether to return per-epoch losses with the model.
     """
+    history = {"train_loss": []}
+    if val_loader is not None:
+        history["val_loss"] = []
+
     for epoch in range(epochs):
         epoch_loss = train_epoch(model, train_loader, loss_fn, optimizer, device)
-        print(f"Epoch {epoch+1}/{epochs}, Loss: {epoch_loss:.4f}")
-    
+        history["train_loss"].append(epoch_loss)
+
+        message = f"Epoch {epoch+1}/{epochs}, Loss: {epoch_loss:.4f}"
+        if val_loader is not None:
+            model.eval()
+            total_val_loss = 0
+            with torch.no_grad():
+                for batch in val_loader:
+                    data = batch["image"].to(device)
+                    target = batch["label"].to(device)
+                    output = model(data)
+                    total_val_loss += compute_loss(loss_fn, output, target).item()
+            val_loss = total_val_loss / len(val_loader)
+            history["val_loss"].append(val_loss)
+            message += f", Validation Loss: {val_loss:.4f}"
+
+        print(message)
+
+    if return_history:
+        return model, history
     return model
 
