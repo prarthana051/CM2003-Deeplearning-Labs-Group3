@@ -7,6 +7,9 @@ import torch
 from student_code.model import count_parameters, get_attention_unet
 from student_code.train import train_new
 
+def load_history(run_name, checkpoint_dir="checkpoints"):
+    with open(os.path.join(checkpoint_dir, run_name, "history.json")) as f:
+        return json.load(f)
 
 def get_loss(name="bce"):
     if name == "bce":
