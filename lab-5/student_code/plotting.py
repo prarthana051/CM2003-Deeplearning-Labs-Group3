@@ -1,4 +1,6 @@
 import matplotlib.pyplot as plt
+import json
+import os
 
 def plot_results(results, labels=None, title=None):
     """
@@ -35,3 +37,7 @@ def plot_results(results, labels=None, title=None):
         fig.suptitle(title)
     fig.tight_layout()
     plt.show()
+
+def load_history(run_name, checkpoint_dir="checkpoints"):
+    with open(os.path.join(checkpoint_dir, run_name, "history.json")) as f:
+        return json.load(f)
