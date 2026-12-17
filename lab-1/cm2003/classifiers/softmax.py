@@ -73,16 +73,19 @@ def softmax_loss_vectorized(W, X, y, reg):
     # regularization!                                                           #
     #############################################################################
     # *****START OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
-    softmax= np.zeros((X.shape[0], W.shape[1]))
-    for i in range(X.shape[0]):
-        scores = X[i].dot(W)
-        scores -= np.max(scores)  # Numerical stability
-        exp_scores = np.exp(scores)
-        softmax[i] = exp_scores / np.sum(exp_scores)
-        loss += -np.log(softmax[i, y[i]])
-
-    loss /= X.shape[0]
+    N=X.shape[0]
+    scores = X.dot(W)
+    scores -= np.max(scores, axis=1, keepdims=True)  # Numerical stability
+    exp_scores = np.exp(scores)
+    softmax = exp_scores / np.sum(exp_scores, axis=1, keepdims=True)
+    # Average loss
+    loss = -np.sum(np.log(softmax[np.arange(N), y])) / N
+    # Add regularization to the loss.
     loss += 0.5 * reg * np.sum(W * W)
+
+    softmax[np.arange(N), y] -= 1
+    dW = X.T.dot(softmax) / N+reg * W
+
 
     # *****END OF YOUR CODE (DO NOT DELETE/MODIFY THIS LINE)*****
 
